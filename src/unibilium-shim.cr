@@ -7,7 +7,7 @@ require "./run_methods"
 class Unibilium
   class Terminfo
     class Shim
-      VERSION = "1.1.0"
+      VERSION = "2.0.3"
 
       include RunMethods
 
