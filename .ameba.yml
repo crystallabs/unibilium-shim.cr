@@ -17,9 +17,3 @@ Excluded:
   - src/aliases.cr
   - src/alias_methods.cr
   - src/run_methods.cr
-
-# The generator necessarily branches over the terminfo capability tables;
-# its complexity is inherent and not worth fragmenting into helpers.
-Metrics/CyclomaticComplexity:
-  Excluded:
-    - support/run_methods.cr

@@ -9,6 +9,74 @@ class Unibilium
     class Shim
       VERSION = "2.0.3"
 
+      # Methods that look up terminfo capabilities on `@terminfo` and return
+      # their interpreted values. The per-capability methods (`bell`,
+      # `cursor_address(10, 20)`, `columns?`, ...) are generated into
+      # `run_methods.cr` as one-line wrappers around the `cap_*` helpers below,
+      # which hold the actual logic.
+      #
+      # Interpretation: a boolean capability is present when it's `true`, a
+      # numeric one when it's non-negative, and a string one when it isn't
+      # NULL. The strict helpers raise for an absent capability, the `?` ones
+      # return `nil`.
+      module RunMethods
+        private def unsupported(kind : String, name : String, entry) : NoReturn
+          raise "#{kind} capability #{name} (#{@terminfo.name_for(entry)}) is unsupported in the current terminal"
+        end
+
+        private def cap_bool?(entry : ::Unibilium::Entry::Boolean) : Bool?
+          @terminfo.get?(entry) || nil
+        end
+
+        private def cap_bool(entry : ::Unibilium::Entry::Boolean, name : String) : Bool
+          cap_bool?(entry) || unsupported("Boolean", name, entry)
+        end
+
+        private def cap_num?(entry : ::Unibilium::Entry::Numeric) : Int32?
+          v = @terminfo.get?(entry)
+          v >= 0 ? v : nil
+        end
+
+        private def cap_num(entry : ::Unibilium::Entry::Numeric, name : String) : Int32
+          cap_num?(entry) || unsupported("Numeric", name, entry)
+        end
+
+        # Without *args* returns a copy of the raw format string, with them
+        # the string run with those parameters.
+        private def cap_str?(entry : ::Unibilium::Entry::String, *args) : Bytes?
+          @terminfo.get?(entry).try do |v|
+            args.empty? ? cstr_to_slice(v).dup : @terminfo.run(v, *args)
+          end
+        end
+
+        private def cap_str(entry : ::Unibilium::Entry::String, name : String, *args) : Bytes
+          cap_str?(entry, *args) || unsupported("String", name, entry)
+        end
+
+        # Like `#cap_str?` but writes the result into *io* instead of
+        # returning it.
+        private def cap_str?(io : IO, entry : ::Unibilium::Entry::String, *args)
+          @terminfo.get?(entry).try { |v| write_cap(io, v, *args) }
+        end
+
+        private def cap_str(io : IO, entry : ::Unibilium::Entry::String, name : String, *args)
+          v = @terminfo.get?(entry) || unsupported("String", name, entry)
+          write_cap(io, v, *args)
+        end
+
+        # Writes directly from the terminfo-owned string; no copy is needed
+        # since `IO#write` doesn't retain the slice.
+        private def write_cap(io : IO, v : ::LibC::Char*, *args)
+          args.empty? ? io.write(cstr_to_slice(v)) : @terminfo.format(io, v, *args)
+        end
+
+        # A read-only view of the NUL-terminated C string *v*. Callers that
+        # hand the bytes out must `dup` it, as the memory is owned by terminfo.
+        private def cstr_to_slice(v : ::LibC::Char*) : Bytes
+          Slice.new(v, ::LibC.strlen(v), read_only: true)
+        end
+      end
+
       include RunMethods
 
       getter terminfo : ::Unibilium
@@ -24,17 +92,11 @@ class Unibilium
       # `true`/`nil`, numerics a non-negative `Int32`/`nil`, and strings their
       # `Bytes`/`nil`.
       def []?(c : String)
-        Aliases[c]?.try do |entry|
-          case entry
-          in ::Unibilium::Entry::Boolean
-            @terminfo.get?(entry) ? true : nil
-          in ::Unibilium::Entry::Numeric
-            v = @terminfo.get?(entry)
-            v >= 0 ? v : nil
-          in ::Unibilium::Entry::String
-            v = @terminfo.get?(entry)
-            v ? Slice.new(v, ::LibC.strlen(v), read_only: true).dup : nil
-          end
+        case entry = Aliases[c]?
+        in Nil                         then nil
+        in ::Unibilium::Entry::Boolean then cap_bool?(entry)
+        in ::Unibilium::Entry::Numeric then cap_num?(entry)
+        in ::Unibilium::Entry::String  then cap_str?(entry)
         end
       end
 
