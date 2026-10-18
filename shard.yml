@@ -6,7 +6,7 @@ authors:
 
 crystal: 1.0.0
 
-license: AGPLv3
+license: AGPL-3.0-only
 
 dependencies:
   unibilium:
