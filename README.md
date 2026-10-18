@@ -9,7 +9,6 @@ Convenience library for [unibilium.cr](https://github.com/crystallabs/unibilium.
 In addition to functionality in the `unibilium.cr` shard, `unibilium-shim` supports:
 
 1. Accessing and running standard capabilities using long string names, short string names, and methods
-1. Accessing and running standard capabilities using long string names, short string names, and methods
 1. Interpreting return values (testing for `false`, `<0`, and `nil`) to indicate missing/disabled capabilities
 1. Printing out string capabilities to specified IO
 
@@ -21,7 +20,7 @@ Add this to your application's `shard.yml`:
 dependencies:
   unibilium-shim:
     github: crystallabs/unibilium-shim.cr
-    version: ~> 1.0
+    version: ~> 2.0
 ```
 
 ## Usage
@@ -37,7 +36,7 @@ class My
   #include ::Unibilium::Terminfo::Shim::AliasMethods # Methods return terminfo key names
 
   def initialize
-    @terminfo = ::Unibilium::Terminfo.from_env
+    @terminfo = ::Unibilium.from_env
     @shim = ::Unibilium::Terminfo::Shim.new @terminfo
   end
 end
@@ -64,7 +63,7 @@ class My
   include Unibilium::Terminfo::Shim::AliasMethods
 
   def initialize
-    @terminfo = Unibilium::Terminfo.from_env # Or any other way
+    @terminfo = Unibilium.from_env # Or any other way
 
     auto_left_margin # => ::Unibilium::Entry::Boolean::Auto_left_margin
     bw               # => ::Unibilium::Entry::Boolean::Auto_left_margin
@@ -86,7 +85,7 @@ will be `run` when needed and then written into the IO.
 ```
 class My
   def initialize
-    @terminfo = Unibilium::Terminfo.from_env # Or any other way
+    @terminfo = Unibilium.from_env # Or any other way
     @shim = Unibilium::Terminfo::Shim.new @terminfo
 
     # Booleans
@@ -98,18 +97,18 @@ class My
     @shim.lines?  # => Int >= 0 or nil
 
     # String. This doesn't run, just returns the values:
-    @shim.cursor_pos  # => Bytes or Exception
-    @shim.cursor_pos? # => Bytes or nil
+    @shim.cursor_address  # => Bytes or Exception
+    @shim.cursor_address? # => Bytes or nil
 
     # String. This runs/executes the capabilities and returns interpreted values:
-    @shim.cursor_pos(10, 20)  # => Bytes or Exception
-    @shim.cursor_pos?(10, 20) # => Bytes or nil
+    @shim.cursor_address(10, 20)  # => Bytes or Exception
+    @shim.cursor_address?(10, 20) # => Bytes or nil
 
     # And this one automatically writes the string value to the IO
-    @shim.cursor_pos(STDOUT)
-    @shim.cursor_pos?(STDOUT)
-    @shim.cursor_pos(STDOUT, 10, 20)
-    @shim.cursor_pos?(STDOUT, 10, 20)
+    @shim.cursor_address(STDOUT)
+    @shim.cursor_address?(STDOUT)
+    @shim.cursor_address(STDOUT, 10, 20)
+    @shim.cursor_address?(STDOUT, 10, 20)
 
     ...
   end
@@ -124,13 +123,13 @@ class My
   include Unibilium::Terminfo::Shim::RunMethods
 
   def initialize
-    @terminfo = Unibilium::Terminfo.from_env # Or any other way
+    @terminfo = Unibilium.from_env # Or any other way
 
     auto_left_margin  # => true or Exception
     auto_left_margin? # => true or nil
 
-    cursor_pos(10, 20)  # => Bytes or Exception
-    cursor_pos?(10, 20) # => Bytes or nil
+    cursor_address(10, 20)  # => Bytes or Exception
+    cursor_address?(10, 20) # => Bytes or nil
 
     ...
   end
@@ -139,6 +138,19 @@ end
 
 NOTE When using approaches (2) or (4), note that the alias and run methods have the same names, thus
 they can't both be included in a class at the same time as the methods will overwrite each other.
+
+5. Finally, `Unibilium::Terminfo::Shim#[]` and `#[]?` look capabilities up by their long or short
+string name at runtime and return the interpreted value, which is handy when the capability name
+isn't known at compile time:
+
+```
+shim = Unibilium::Terminfo::Shim.new Unibilium.from_env
+
+shim["columns"]  # => Int >= 0 or Exception
+shim["co"]?      # => Int >= 0 or nil
+shim["bw"]?      # => true or nil
+shim["cup"]?     # => Bytes (the raw format string) or nil
+```
 
 ### Practical Example
 
@@ -149,7 +161,7 @@ class X
   include ::Unibilium::Terminfo::Shim::RunMethods
 
   def initialize
-    @terminfo = ::Unibilium::Terminfo.from_env
+    @terminfo = ::Unibilium.from_env
   end
 end
 
@@ -173,16 +185,17 @@ the format string with parameters (10,20) and writes the result to given IO (STD
 The return values are interpreted by the shim to differentiate between existing and absent capabilities.
 
 Boolean values returning `false`, numeric values returning `less than 0`, and string values returning `null`
-are treated as absent and either result in returning nil (when they're accessed with `[]?`) or in raising
-an exception. In other cases, the corresponding (and truthy) values are returned.
+are treated as absent and either result in returning nil (from the methods ending in `?` and from `#[]?`)
+or in raising an exception (from the other methods and from `#[]`). In other cases, the corresponding
+(and truthy) values are returned.
 
 Boolean and numeric capabilities can't be executed so the return values from their RunMethods are
 the values themselves.
 
 String capabilities can be executed using `format` or `run`. If RunMethods corresponding to
 string capabilities are invoked, the format strings are returned. If arguments are provided,
-the strings are interpreted in the context of supplied arguments. The return value is Bytes
-in both cases. This value is suitable as an argument for `IO#write`.
+the strings are interpreted in the context of supplied arguments. The return value is a freshly
+allocated Bytes in both cases, suitable as an argument for `IO#write`.
 
 If an IO is passed as the first argument into string capability methods, the resulting strings are
 automatically written to the IO. Return value is the return value of `IO#write`.
@@ -190,7 +203,8 @@ automatically written to the IO. Return value is the return value of `IO#write`.
 ## Auto-generation of code
 
 If you look at `src/{aliases,alias_methods,run_methods}.cr`, you will notice long lists of defined
-methods. They are generated by scripts in `support/`.
+methods. They are generated from the capability tables in `support/tables.cr` by the scripts in
+`support/`; run `support/regen.sh` to regenerate them after changing the tables or the scripts.
 
 ## Notes
 
