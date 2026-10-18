@@ -13,15 +13,18 @@ class Unibilium::XwA
   include ::Unibilium::Terminfo::Shim::AliasMethods
 
   def initialize
-    @terminfo = ::Unibilium.from_env
+    @terminfo = ::Unibilium.dummy
   end
 end
 
 describe Unibilium::Terminfo::Shim do
   it "works for bools" do
     x = Unibilium::XwR.new
-    expect_raises Exception do
+    expect_raises Exception, "Boolean capability ceol_standout_glitch (ceol_standout_glitch) is unsupported in the current terminal" do
       x.ceol_standout_glitch
+    end
+    expect_raises Exception, "Boolean capability xhp (ceol_standout_glitch) is unsupported in the current terminal" do
+      x.xhp
     end
     x.ceol_standout_glitch?.should be_nil
 
@@ -33,7 +36,7 @@ describe Unibilium::Terminfo::Shim do
 
   it "works for nums" do
     x = Unibilium::XwR.new
-    expect_raises Exception do
+    expect_raises Exception, "Numeric capability columns (columns) is unsupported in the current terminal" do
       x.columns
     end
     x.columns?.should be_nil
@@ -46,7 +49,7 @@ describe Unibilium::Terminfo::Shim do
 
   it "works for strings" do
     x = Unibilium::XwR.new
-    expect_raises Exception do
+    expect_raises Exception, "String capability bell (bell) is unsupported in the current terminal" do
       x.bell
     end
     x.bl?.should be_nil
@@ -56,8 +59,34 @@ describe Unibilium::Terminfo::Shim do
     x.bl.should eq Bytes[7]
     x.bell?.should eq Bytes[7]
 
+    # Without arguments the raw format string is returned, with them it's run.
     x.terminfo.set(Unibilium::Entry::String::Cursor_address, "\e[%i%p1%d;%p2%dH")
-    x.terminfo.run(x.cursor_address, 10, 20).should eq Bytes[27, 91, 49, 49, 59, 50, 49, 72]
+    x.cursor_address.should eq "\e[%i%p1%d;%p2%dH".to_slice
+    x.cursor_address(10, 20).should eq Bytes[27, 91, 49, 49, 59, 50, 49, 72]
+    x.cup?(10, 20).should eq Bytes[27, 91, 49, 49, 59, 50, 49, 72]
+
+    # The returned Bytes is a copy, so modifying it doesn't affect terminfo.
+    x.bell[0] = 8_u8
+    x.bell.should eq Bytes[7]
+  end
+
+  it "writes strings into an IO" do
+    x = Unibilium::XwR.new
+    io = IO::Memory.new
+
+    expect_raises Exception, "String capability cup (cursor_address) is unsupported in the current terminal" do
+      x.cup(io, 10, 20)
+    end
+    x.cup?(io, 10, 20).should be_nil
+    io.empty?.should be_true
+
+    x.terminfo.set(Unibilium::Entry::String::Cursor_address, "\e[%i%p1%d;%p2%dH")
+    x.cursor_address(io, 10, 20)
+    io.to_slice.should eq Bytes[27, 91, 49, 49, 59, 50, 49, 72]
+
+    io.clear
+    x.cursor_address?(io)
+    io.to_slice.should eq "\e[%i%p1%d;%p2%dH".to_slice
   end
 
   it "accesses capabilities by string name via #[] and #[]?" do
@@ -67,7 +96,7 @@ describe Unibilium::Terminfo::Shim do
     # Unknown / absent capabilities
     shim["nonexistent_capability"]?.should be_nil
     shim["columns"]?.should be_nil
-    expect_raises Exception do
+    expect_raises Exception, "Capability columns is unsupported in the current terminal" do
       shim["columns"]
     end
 
