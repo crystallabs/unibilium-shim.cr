@@ -25,7 +25,7 @@ jobs:
           key: ${{ runner.os }}-shards-${{ hashFiles('shard.yml') }}
           restore-keys: ${{ runner.os }}-shards-
       - name: Install packages
-        run: sudo apt-get update -y && sudo apt-get install -y libunibilium-dev libunibilium4 ncurses-term
+        run: sudo apt-get install -y libunibilium-dev libunibilium4 ncurses-term
       - name: Install shards
         run: shards update --ignore-crystal-version
       - name: Run tests
