@@ -69,27 +69,39 @@ class Unibilium
           true
         end
 
-        # Without *args* writes the string as is, directly from the
-        # terminfo-owned memory; no copy is needed since `IO#write` doesn't
-        # retain the slice.
+        # Without *args* writes the string uninterpreted except for dropping
+        # `$<...>` padding (e.g. in xterm's `flash`), which would otherwise
+        # show up as text on the terminal. Formatting drops it by itself.
         #
-        # The exception are parameterless strings with `$<...>` padding (e.g.
-        # xterm's `flash`), which are formatted to drop the markers, as they
-        # would otherwise show up as text on the terminal.
+        # Writes directly from the terminfo-owned memory; no copy is needed
+        # since `IO#write` doesn't retain the slice.
         private def write_cap(io : IO, v : ::LibC::Char*, *args) : Nil
-          if args.empty?
-            raw = cstr_to_slice(v)
-            return io.write(raw) unless padded?(raw)
+          return @terminfo.format(io, v, *args) unless args.empty?
+
+          raw = cstr_to_slice(v)
+          start = i = 0
+          while i < raw.size
+            if stop = padding_end(raw, i)
+              io.write raw[start...i]
+              start = i = stop
+            else
+              i += 1
+            end
           end
-          @terminfo.format(io, v, *args)
+          io.write raw[start..]
         end
 
-        # Whether *raw* contains padding but no `%` sequences, i.e. whether
-        # formatting it does nothing else than remove the padding.
-        private def padded?(raw : Bytes) : Bool
-          return false if raw.includes?('%'.ord.to_u8)
-          raw.each_with_index { |byte, i| return true if byte == '$'.ord && raw[i + 1]? == '<'.ord }
-          false
+        # If a padding marker (`$<` number with optional decimals, any of the
+        # `*` and `/` flags, `>`) begins at *i*, returns the index just past it.
+        private def padding_end(raw : Bytes, i : Int32) : Int32?
+          return unless raw[i] == '$'.ord && raw[i + 1]? == '<'.ord
+          i += 2
+          return unless (c = raw[i]?) && (c.unsafe_chr.ascii_number? || c == '.'.ord)
+          while c = raw[i]?
+            i += 1
+            return i if c == '>'.ord
+            return unless c.unsafe_chr.ascii_number? || c.unsafe_chr.in?('.', '*', '/')
+          end
         end
 
         # A read-only view of the NUL-terminated C string *v*. Callers that

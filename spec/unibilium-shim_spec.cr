@@ -93,7 +93,7 @@ describe Unibilium::Terminfo::Shim do
     io.to_slice.should eq Bytes[27, 91, 49, 49, 59, 50, 49, 72]
   end
 
-  it "drops padding when writing parameterless strings into an IO" do
+  it "drops padding when writing uninterpreted strings into an IO" do
     x = Unibilium::XwR.new
     io = IO::Memory.new
     raw = "\e[?5h$$<100/>\e[?5l"
@@ -102,6 +102,19 @@ describe Unibilium::Terminfo::Shim do
     x.flash_screen(io)
     x.flash?(io)
     io.to_s.should eq "\e[?5h$\e[?5l" * 2
+
+    # Also next to a literal `%` and in all padding forms; anything else stays.
+    {
+      "\e%!1\e[1m$<2>\e%!0"  => "\e%!1\e[1m\e%!0",
+      "$<1.5*/>a$<.5>$<20*>" => "a",
+      "$<>a$<x>$$<5"         => "$<>a$<x>$$<5",
+      "%p1%d$<5>"            => "%p1%d",
+    }.each do |cap, written|
+      io.clear
+      x.terminfo.set(Unibilium::Entry::String::Enter_bold_mode, cap)
+      x.bold(io)
+      io.to_s.should eq written
+    end
 
     # The returned string is still the raw one.
     x.flash.should eq raw.to_slice
