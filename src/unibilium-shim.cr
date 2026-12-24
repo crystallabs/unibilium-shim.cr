@@ -64,10 +64,27 @@ class Unibilium
           write_cap(io, v, *args)
         end
 
-        # Writes directly from the terminfo-owned string; no copy is needed
-        # since `IO#write` doesn't retain the slice.
+        # Without *args* writes the string as is, directly from the
+        # terminfo-owned memory; no copy is needed since `IO#write` doesn't
+        # retain the slice.
+        #
+        # The exception are parameterless strings with `$<...>` padding (e.g.
+        # xterm's `flash`), which are formatted to drop the markers, as they
+        # would otherwise show up as text on the terminal.
         private def write_cap(io : IO, v : ::LibC::Char*, *args)
-          args.empty? ? io.write(cstr_to_slice(v)) : @terminfo.format(io, v, *args)
+          if args.empty?
+            raw = cstr_to_slice(v)
+            return io.write(raw) unless padded?(raw)
+          end
+          @terminfo.format(io, v, *args)
+        end
+
+        # Whether *raw* contains padding but no `%` sequences, i.e. whether
+        # formatting it does nothing else than remove the padding.
+        private def padded?(raw : Bytes) : Bool
+          return false if raw.includes?('%'.ord.to_u8)
+          raw.each_with_index { |byte, i| return true if byte == '$'.ord && raw[i + 1]? == '<'.ord }
+          false
         end
 
         # A read-only view of the NUL-terminated C string *v*. Callers that

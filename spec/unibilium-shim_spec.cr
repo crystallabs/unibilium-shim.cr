@@ -89,6 +89,20 @@ describe Unibilium::Terminfo::Shim do
     io.to_slice.should eq "\e[%i%p1%d;%p2%dH".to_slice
   end
 
+  it "drops padding when writing parameterless strings into an IO" do
+    x = Unibilium::XwR.new
+    io = IO::Memory.new
+    raw = "\e[?5h$$<100/>\e[?5l"
+
+    x.terminfo.set(Unibilium::Entry::String::Flash_screen, raw)
+    x.flash_screen(io)
+    x.flash?(io)
+    io.to_s.should eq "\e[?5h$\e[?5l" * 2
+
+    # The returned string is still the raw one.
+    x.flash.should eq raw.to_slice
+  end
+
   it "accesses capabilities by string name via #[] and #[]?" do
     t = ::Unibilium.dummy
     shim = Unibilium::Terminfo::Shim.new t

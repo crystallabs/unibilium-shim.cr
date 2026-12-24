@@ -198,7 +198,8 @@ the strings are interpreted in the context of supplied arguments. The return val
 allocated Bytes in both cases, suitable as an argument for `IO#write`.
 
 If an IO is passed as the first argument into string capability methods, the resulting strings are
-automatically written to the IO. Return value is the return value of `IO#write`.
+automatically written to the IO. Padding (`$<...>`) in strings without parameters is dropped rather
+than written out. Return value is the return value of `IO#write`.
 
 ## Auto-generation of code
 
