@@ -7,7 +7,7 @@ require "./run_methods"
 class Unibilium
   class Terminfo
     class Shim
-      VERSION = "2.0.4"
+      VERSION = "2.1.0"
 
       # Methods that look up terminfo capabilities on `@terminfo` and return
       # their interpreted values. The per-capability methods (`bell`,
