@@ -54,14 +54,19 @@ class Unibilium
         end
 
         # Like `#cap_str?` but writes the result into *io* instead of
-        # returning it.
-        private def cap_str?(io : IO, entry : ::Unibilium::Entry::String, *args)
-          @terminfo.get?(entry).try { |v| write_cap(io, v, *args) }
+        # returning it. Returns `true` if the capability was written, or `nil`
+        # if it's absent.
+        private def cap_str?(io : IO, entry : ::Unibilium::Entry::String, *args) : Bool?
+          @terminfo.get?(entry).try do |v|
+            write_cap(io, v, *args)
+            true
+          end
         end
 
-        private def cap_str(io : IO, entry : ::Unibilium::Entry::String, name : String, *args)
+        private def cap_str(io : IO, entry : ::Unibilium::Entry::String, name : String, *args) : Bool
           v = @terminfo.get?(entry) || unsupported("String", name, entry)
           write_cap(io, v, *args)
+          true
         end
 
         # Without *args* writes the string as is, directly from the
@@ -71,7 +76,7 @@ class Unibilium
         # The exception are parameterless strings with `$<...>` padding (e.g.
         # xterm's `flash`), which are formatted to drop the markers, as they
         # would otherwise show up as text on the terminal.
-        private def write_cap(io : IO, v : ::LibC::Char*, *args)
+        private def write_cap(io : IO, v : ::LibC::Char*, *args) : Nil
           if args.empty?
             raw = cstr_to_slice(v)
             return io.write(raw) unless padded?(raw)

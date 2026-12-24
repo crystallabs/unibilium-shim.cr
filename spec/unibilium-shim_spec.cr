@@ -81,12 +81,16 @@ describe Unibilium::Terminfo::Shim do
     io.empty?.should be_true
 
     x.terminfo.set(Unibilium::Entry::String::Cursor_address, "\e[%i%p1%d;%p2%dH")
-    x.cursor_address(io, 10, 20)
+    x.cursor_address(io, 10, 20).should be_true
     io.to_slice.should eq Bytes[27, 91, 49, 49, 59, 50, 49, 72]
 
     io.clear
-    x.cursor_address?(io)
+    x.cursor_address?(io).should be_true
     io.to_slice.should eq "\e[%i%p1%d;%p2%dH".to_slice
+
+    io.clear
+    x.cup?(io, 10, 20).should be_true
+    io.to_slice.should eq Bytes[27, 91, 49, 49, 59, 50, 49, 72]
   end
 
   it "drops padding when writing parameterless strings into an IO" do

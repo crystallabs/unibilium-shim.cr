@@ -105,8 +105,8 @@ class My
     @shim.cursor_address?(10, 20) # => Bytes or nil
 
     # And this one automatically writes the string value to the IO
-    @shim.cursor_address(STDOUT)
-    @shim.cursor_address?(STDOUT)
+    @shim.cursor_address(STDOUT)  # => true or Exception
+    @shim.cursor_address?(STDOUT) # => true or nil
     @shim.cursor_address(STDOUT, 10, 20)
     @shim.cursor_address?(STDOUT, 10, 20)
 
@@ -178,7 +178,7 @@ x.cursor_address?(STDOUT, 10,20)
 ```
 
 This returns `nil` if `cursor_address` capability is not supported. Or if it is, then it runs
-the format string with parameters (10,20) and writes the result to given IO (STDOUT).
+the format string with parameters (10,20), writes the result to given IO (STDOUT), and returns `true`.
 
 ## Return Values
 
@@ -199,7 +199,7 @@ allocated Bytes in both cases, suitable as an argument for `IO#write`.
 
 If an IO is passed as the first argument into string capability methods, the resulting strings are
 automatically written to the IO. Padding (`$<...>`) in strings without parameters is dropped rather
-than written out. Return value is the return value of `IO#write`.
+than written out. Return value is `true`, or `nil` from the `?` methods if the capability is absent.
 
 ## Auto-generation of code
 
