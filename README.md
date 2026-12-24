@@ -139,6 +139,9 @@ end
 NOTE When using approaches (2) or (4), note that the alias and run methods have the same names, thus
 they can't both be included in a class at the same time as the methods will overwrite each other.
 
+Names starting with an uppercase letter get a `_` prefix as methods, e.g. `_HC` for `HC` and `_OTbs` for `OTbs`.
+Names which aren't valid method names, such as `k;`, `5i`, or `as`, are only available as strings.
+
 5. Finally, `Unibilium::Terminfo::Shim#[]` and `#[]?` look capabilities up by their long or short
 string name at runtime and return the interpreted value, which is handy when the capability name
 isn't known at compile time:
