@@ -19298,6 +19298,22 @@ class Unibilium
           cap_str?(io, ::Unibilium::Entry::String::Set_pglen_inch, *args)
         end
 
+        def _YI(*args)
+          cap_str(::Unibilium::Entry::String::Set_pglen_inch, "_YI", *args)
+        end
+
+        def _YI?(*args)
+          cap_str?(::Unibilium::Entry::String::Set_pglen_inch, *args)
+        end
+
+        def _YI(io : IO, *args)
+          cap_str(io, ::Unibilium::Entry::String::Set_pglen_inch, "_YI", *args)
+        end
+
+        def _YI?(io : IO, *args)
+          cap_str?(io, ::Unibilium::Entry::String::Set_pglen_inch, *args)
+        end
+
         def sL(*args)
           cap_str(::Unibilium::Entry::String::Set_pglen_inch, "sL", *args)
         end

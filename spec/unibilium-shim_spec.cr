@@ -138,6 +138,7 @@ describe Unibilium::Terminfo::Shim do
     Unibilium::Terminfo::Shim::Aliases["ceol_standout_glitch"].should eq Unibilium::Entry::Boolean::Ceol_standout_glitch
     Unibilium::Terminfo::Shim::Aliases["xhp"].should eq Unibilium::Entry::Boolean::Ceol_standout_glitch
     Unibilium::Terminfo::Shim::Aliases["xs"].should eq Unibilium::Entry::Boolean::Ceol_standout_glitch
+    Unibilium::Terminfo::Shim::Aliases["YI"].should eq Unibilium::Entry::String::Set_pglen_inch
   end
 
   it "has working alias methods" do

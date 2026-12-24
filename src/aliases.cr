@@ -1852,6 +1852,7 @@ class Unibilium
 
         "set_pglen_inch" => ::Unibilium::Entry::String::Set_pglen_inch,
         "slength"        => ::Unibilium::Entry::String::Set_pglen_inch,
+        "YI"             => ::Unibilium::Entry::String::Set_pglen_inch,
         "sL"             => ::Unibilium::Entry::String::Set_pglen_inch,
 
         "termcap_init2" => ::Unibilium::Entry::String::Termcap_init2,

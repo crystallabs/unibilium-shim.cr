@@ -482,7 +482,7 @@ module Support
     ["EnterTopHlMode", "enter_top_hl_mode", "ethlm", "Xt"],                            # Enter top highlight mode
     ["EnterVerticalHlMode", "enter_vertical_hl_mode", "evhlm", "Xv"],                  # Enter vertical high‐ light mode
     ["SetAAttributes", "set_a_attributes", "sgr1", "sA"],                              # Define second set of video attributes #1-#6
-    ["SetPglenInch", "set_pglen_inch", "slength", "sL"],                               # YI Set page length to #1 hundredth of an inch
+    ["SetPglenInch", "set_pglen_inch", "slength", "YI", "sL"],                         # Set page length to #1 hundredth of an inch
     ["TermcapInit2", "termcap_init2", "OTi2"],                                         #
     ["TermcapReset", "termcap_reset", "OTrs"],                                         #
     ["LinefeedIfNotLf", "linefeed_if_not_lf", "OTnl"],                                 #

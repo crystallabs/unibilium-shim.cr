@@ -5258,6 +5258,10 @@ class Unibilium
           ::Unibilium::Entry::String::Set_pglen_inch
         end
 
+        def _YI
+          ::Unibilium::Entry::String::Set_pglen_inch
+        end
+
         def sL
           ::Unibilium::Entry::String::Set_pglen_inch
         end
